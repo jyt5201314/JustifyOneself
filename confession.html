@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>表白兜兜</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="canvas-container"></div>
+    <div id="text-overlay">
+        <h1 class="title">表白兜兜</h1>
+        <p class="subtitle" style="font-size: 1.5rem; margin-bottom: 30px;">兜兜，你愿意做我女朋友吗？</p>
+        
+        <div class="btn-group">
+            <button class="btn btn-yes" onclick="sayYes()">我愿意</button>
+            <button class="btn btn-no" onclick="sayThink()">再想想</button>
+        </div>
+    </div>
+
+    <!-- 音乐控制 -->
+    <div id="music-control" class="music-control stopped">
+        🎵
+    </div>
+    <audio id="bgm" loop>
+        <source src="music.mp3" type="audio/mpeg">
+    </audio>
+
+    <!-- 引入 Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="script.js"></script>
+    
+    <script>
+        // 自动播放音乐尝试
+        const bgm = document.getElementById('bgm');
+        const musicControl = document.getElementById('music-control');
+        
+        // 尝试恢复之前的播放状态（如果浏览器允许）
+        // 实际跳转后需要用户重新交互，这里模拟点击播放
+        document.body.addEventListener('click', function() {
+            if (bgm.paused) {
+                bgm.play();
+                musicControl.classList.remove('stopped');
+                musicControl.classList.add('playing');
+            }
+        }, { once: true });
+
+        musicControl.addEventListener('click', () => {
+            if (bgm.paused) {
+                bgm.play();
+                musicControl.classList.remove('stopped');
+                musicControl.classList.add('playing');
+            } else {
+                bgm.pause();
+                musicControl.classList.add('stopped');
+                musicControl.classList.remove('playing');
+            }
+        });
+
+        function sayYes() {
+            // 烟花庆祝逻辑 (调用 script.js 中的烟花或简单 alert)
+            alert("爱你！💖 往后余生，请多指教！");
+            // 可以添加更多庆祝动画
+        }
+
+        function sayThink() {
+            const btnNo = document.querySelector('.btn-no');
+            const btnYes = document.querySelector('.btn-yes');
+            
+            // 简单的“耍赖”逻辑：点击“再想想”变成“我愿意”
+            btnNo.innerText = "我愿意";
+            btnNo.className = "btn btn-yes";
+            btnNo.onclick = sayYes;
+            
+            alert("再想想也是我愿意！😘");
+        }
+    </script>
+</body>
+</html>
