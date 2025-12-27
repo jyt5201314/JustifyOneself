@@ -8,6 +8,7 @@
 </head>
 <body>
     <div id="canvas-container"></div>
+    <div id="sky-gradient"></div>
     <div id="text-overlay">
         <h1 class="title">表白兜兜</h1>
         <p class="subtitle" style="font-size: 1.5rem; margin-bottom: 30px;">兜兜，你愿意做我女朋友吗？</p>
@@ -17,33 +18,67 @@
             <button class="btn btn-no" onclick="sayThink()">再想想</button>
         </div>
     </div>
+    <div id="vignette"></div>
 
     <!-- 音乐控制 -->
-    <div id="music-control" class="music-control stopped">
-        🎵
+    <div id="music-panel" class="music-panel">
+        <div id="music-control" class="music-control stopped">🎵</div>
+        <input id="volume" type="range" min="0" max="1" step="0.01" />
     </div>
-    <audio id="bgm" loop>
+    <audio id="bgm" autoplay playsinline preload="auto" loop>
         <source src="music.mp3" type="audio/mpeg">
     </audio>
 
-    <!-- 引入 Three.js -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- 引入 Three.js (使用 jsDelivr，更适合国内网络) -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
     <script src="script.js"></script>
     
     <script>
-        // 自动播放音乐尝试
+        // 自动播放音乐尝试 + 跨页恢复
         const bgm = document.getElementById('bgm');
         const musicControl = document.getElementById('music-control');
-        
-        // 尝试恢复之前的播放状态（如果浏览器允许）
-        // 实际跳转后需要用户重新交互，这里模拟点击播放
-        document.body.addEventListener('click', function() {
-            if (bgm.paused) {
-                bgm.play();
+        const volume = document.getElementById('volume');
+        try {
+            const savedVolume = parseFloat(localStorage.getItem('bgmVolume'));
+            if (!isNaN(savedVolume)) bgm.volume = savedVolume;
+            const savedTime = parseFloat(localStorage.getItem('bgmTime'));
+            const wasPlaying = localStorage.getItem('bgmPlaying') === 'true';
+            if (!isNaN(savedTime)) bgm.currentTime = savedTime;
+            if (wasPlaying) {
+                const resume = () => {
+                    bgm.play().then(() => {
+                        musicControl.classList.remove('stopped');
+                        musicControl.classList.add('playing');
+                    }).catch(()=>{});
+                    window.removeEventListener('click', resume);
+                    window.removeEventListener('touchstart', resume);
+                };
+                window.addEventListener('click', resume, { once: true });
+                window.addEventListener('touchstart', resume, { once: true });
+            }
+        } catch(e) {}
+
+        function ensurePlay(){
+            bgm.play().then(() => {
                 musicControl.classList.remove('stopped');
                 musicControl.classList.add('playing');
-            }
-        }, { once: true });
+                saveBgmState();
+            }).catch(() => {});
+        }
+        window.addEventListener('load', ensurePlay, { once: true });
+        document.addEventListener('WeixinJSBridgeReady', ensurePlay, { once: true });
+        window.addEventListener('touchstart', ensurePlay, { once: true });
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') ensurePlay();
+        });
+
+        function saveBgmState(){
+            try {
+                localStorage.setItem('bgmTime', String(bgm.currentTime));
+                localStorage.setItem('bgmVolume', String(bgm.volume));
+                localStorage.setItem('bgmPlaying', String(!bgm.paused));
+            } catch(e) {}
+        }
 
         musicControl.addEventListener('click', () => {
             if (bgm.paused) {
@@ -55,6 +90,12 @@
                 musicControl.classList.add('stopped');
                 musicControl.classList.remove('playing');
             }
+            saveBgmState();
+        });
+
+        volume.addEventListener('input', () => {
+            bgm.volume = parseFloat(volume.value);
+            saveBgmState();
         });
 
         function sayYes() {
@@ -74,6 +115,8 @@
             
             alert("再想想也是我愿意！😘");
         }
+        window.addEventListener('pagehide', saveBgmState);
+        setInterval(saveBgmState, 2000);
     </script>
 </body>
 </html>

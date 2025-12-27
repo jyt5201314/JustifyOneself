@@ -8,36 +8,72 @@
 </head>
 <body>
     <div id="canvas-container"></div>
+    <div id="sky-gradient"></div>
     <div id="text-overlay">
         <h1 class="title">愿满天星辰兜是你</h1>
         <p class="subtitle">我的兜兜 - May all the stars belong to you</p>
     </div>
+    <div id="vignette"></div>
 
     <!-- 音乐控制 -->
-    <div id="music-control" class="music-control stopped">
-        🎵
+    <div id="music-panel" class="music-panel">
+        <div id="music-control" class="music-control stopped">🎵</div>
+        <input id="volume" type="range" min="0" max="1" step="0.01" />
     </div>
-    <audio id="bgm" loop>
+    <audio id="bgm" autoplay playsinline preload="auto">
         <source src="music.mp3" type="audio/mpeg">
     </audio>
 
-    <!-- 引入 Three.js -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- 引入 Three.js (使用 jsDelivr，更适合国内网络) -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
     <script src="script.js"></script>
     <script>
-        // 20秒后跳转到表白页
-        setTimeout(() => {
-            // 平滑淡出效果 (可选，简单跳转即可)
+        // 音乐跨页状态恢复
+        const bgm = document.getElementById('bgm');
+        const musicControl = document.getElementById('music-control');
+        const volume = document.getElementById('volume');
+        try {
+            const savedVolume = parseFloat(localStorage.getItem('bgmVolume'));
+            if (!isNaN(savedVolume)) bgm.volume = savedVolume;
+            volume.value = String(bgm.volume);
+            const savedTime = parseFloat(localStorage.getItem('bgmTime'));
+            if (!isNaN(savedTime)) bgm.currentTime = savedTime;
+        } catch(e) {}
+
+        function saveBgmState(){
+            try {
+                localStorage.setItem('bgmTime', String(bgm.currentTime));
+                localStorage.setItem('bgmVolume', String(bgm.volume));
+                localStorage.setItem('bgmPlaying', String(!bgm.paused));
+            } catch(e) {}
+        }
+
+        function ensurePlay(){
+            bgm.play().then(() => {
+                musicControl.classList.remove('stopped');
+                musicControl.classList.add('playing');
+                saveBgmState();
+            }).catch(() => {});
+        }
+
+        window.addEventListener('load', ensurePlay, { once: true });
+        document.addEventListener('WeixinJSBridgeReady', ensurePlay, { once: true });
+        window.addEventListener('touchstart', ensurePlay, { once: true });
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') ensurePlay();
+        });
+
+        // 歌曲播放结束后跳转到表白页
+        bgm.addEventListener('ended', () => {
             document.body.style.transition = "opacity 1s";
             document.body.style.opacity = 0;
             setTimeout(() => {
+                saveBgmState();
                 window.location.href = "confession.html";
             }, 1000);
-        }, 20000);
+        });
 
         // 音乐控制逻辑
-        const bgm = document.getElementById('bgm');
-        const musicControl = document.getElementById('music-control');
         
         musicControl.addEventListener('click', () => {
             if (bgm.paused) {
@@ -49,16 +85,24 @@
                 musicControl.classList.add('stopped');
                 musicControl.classList.remove('playing');
             }
+            saveBgmState();
+        });
+
+        volume.addEventListener('input', () => {
+            bgm.volume = parseFloat(volume.value);
+            saveBgmState();
         });
         
         // 尝试自动播放
         window.addEventListener('click', () => {
              if (bgm.paused) {
-                bgm.play();
-                musicControl.classList.remove('stopped');
-                musicControl.classList.add('playing');
+                ensurePlay();
             }
+             saveBgmState();
         }, { once: true });
+
+        window.addEventListener('pagehide', saveBgmState);
+        setInterval(saveBgmState, 2000);
     </script>
 </body>
 </html>
